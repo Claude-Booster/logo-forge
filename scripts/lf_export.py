@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import sys
 
 import lf_common as lc
 
@@ -63,6 +64,9 @@ def main():
     parser.add_argument("svg", help="path to the source SVG (the chosen, finalized mark)")
     parser.add_argument("--outdir", default="brand/export", help="output directory (default: brand/export)")
     args = parser.parse_args()
+
+    if not args.svg.lower().endswith(".svg"):
+        sys.exit(f"error: the source file must have a .svg extension, got {os.path.basename(args.svg)!r}")
 
     os.makedirs(args.outdir, exist_ok=True)
     summary = {"outdir": args.outdir, "steps": []}

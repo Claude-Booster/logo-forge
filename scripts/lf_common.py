@@ -188,6 +188,7 @@ def extract_flat_colors(text):
 # program name never comes from user input; only the file arguments do.
 ALLOWED_TOOLS = frozenset({"rsvg-convert", "resvg", "inkscape", "magick", "convert", "svgo"})
 TOOL_TIMEOUT_SECONDS = 60
+INKSCAPE_TIMEOUT_SECONDS = 180  # Inkscape's first start can be slow (font cache)
 MAX_RASTER_SIZE = 4096
 
 
@@ -221,24 +222,42 @@ def _checked_size(size):
     return size
 
 
+def _is_windows():
+    return os.name == "nt"
+
+
+def _which(tool_name):
+    """shutil.which, except that on Windows 'convert' is never used: there it
+    is the system disk-conversion utility, not ImageMagick."""
+    if tool_name == "convert" and _is_windows():
+        return None
+    return shutil.which(tool_name)
+
+
 def run_tool(tool_name, args):
     """Run one allow-listed tool with an argument list (never through a
-    shell), the resolved executable path, no stdin, and a timeout.
-    Raises ToolError on refusal, failure, or timeout."""
+    shell), the resolved executable path, no stdin, and a timeout (60 s;
+    180 s for inkscape). On Windows, .bat/.cmd launchers are refused because
+    they would be run through cmd.exe. Raises ToolError on refusal, failure,
+    or timeout."""
     if tool_name not in ALLOWED_TOOLS:
         raise ToolError(f"{tool_name!r} is not an allowed tool")
-    exe = shutil.which(tool_name)
+    exe = _which(tool_name)
     if exe is None:
         raise ToolError(f"{tool_name} not found on PATH")
+    if _is_windows() and exe.lower().endswith((".bat", ".cmd")):
+        raise ToolError(f"{tool_name} resolves to a batch launcher ({os.path.basename(exe)}), "
+                        "which Windows runs through cmd.exe; refusing to launch it")
+    timeout = INKSCAPE_TIMEOUT_SECONDS if tool_name == "inkscape" else TOOL_TIMEOUT_SECONDS
     try:
         subprocess.run(
             [exe, *args], check=True, capture_output=True, shell=False,
-            stdin=subprocess.DEVNULL, timeout=TOOL_TIMEOUT_SECONDS,
+            stdin=subprocess.DEVNULL, timeout=timeout,
         )
     except subprocess.CalledProcessError as e:
         raise ToolError(f"{tool_name} exited with status {e.returncode}", e.stderr or b"") from e
     except subprocess.TimeoutExpired as e:
-        raise ToolError(f"{tool_name} timed out after {TOOL_TIMEOUT_SECONDS}s") from e
+        raise ToolError(f"{tool_name} timed out after {timeout}s") from e
     except OSError as e:
         raise ToolError(f"{tool_name} could not be started: {e}") from e
 
@@ -266,7 +285,7 @@ def find_rasterizer():
     inkscape, then ImageMagick (quality depends on its SVG delegate —
     librsvg is good, the built-in renderer is weaker on gradients/text)."""
     for name in ("rsvg-convert", "resvg", "inkscape", "magick", "convert"):
-        if shutil.which(name):
+        if _which(name):
             def invoke(svg_path, size, out_path, _name=name):
                 run_tool(_name, _rasterizer_args(
                     _name,

@@ -1,7 +1,7 @@
 ---
 name: logo-forge
 description: Generates premium, professional-looking logo sets — primary combination mark, icon-only mark, wordmark, monogram, lockups, and full-color/mono/reversed variants — as clean procedural SVG, ranging from static minimalist marks to animated motion marks (stroke-draw, morph, kinetic type). Enforces deterministic anti-slop gates (color-count caps, grid/stroke conformance, flat-black-and-white silhouette test, cliché-shape detection for gradient blobs/swooshes/generic swirls) before anything ships, plus a taste system with banned motifs and style dials. Use this whenever the user asks for a logo, brand mark, icon, favicon set, app-icon set, wordmark, monogram, or an animated/motion logo — even indirectly ("give this project a visual identity", "make an icon for X", "brand this app", "I need a logo for my startup", "design a mark for Y").
-allowed-tools: Read, Write, Edit, Glob, Grep, Agent, Bash(python3 scripts/lf_slop.py:*), Bash(python3 scripts/lf_color.py:*), Bash(python3 scripts/lf_export.py:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, Agent, Bash(python3 scripts/lf_slop.py:*), Bash(python scripts/lf_slop.py:*), Bash(python3 scripts/lf_color.py:*), Bash(python scripts/lf_color.py:*), Bash(python3 scripts/lf_export.py:*), Bash(python scripts/lf_export.py:*)
 disallowed-tools: WebFetch, WebSearch
 ---
 
@@ -90,7 +90,7 @@ Present the full folder (SVGs, exported PNG/ICO/app-icon sets, animated file if 
 - `scripts/lf_color.py` — palette/color-count conformance + optional legibility-at-size check (uses `rsvg-convert`/`resvg`/Inkscape if present on PATH; degrades gracefully with an explicit warning if none are found — never silently skips).
 - `scripts/lf_export.py` — multi-format export orchestration (PNG size matrix, hand-built `.ico` via pure-Python packing, app-icon size sets). Requires one external rasterizer on PATH for the raster step; the `.ico` packing itself has no dependency.
 
-**External programs:** the only child processes these scripts ever start are an SVG rasterizer (rsvg-convert, resvg, inkscape, or ImageMagick) and the optional svgo optimizer, and only when found on PATH. The program name comes from a fixed allow-list in `scripts/lf_common.py`, arguments are passed as a list (no shell), the SVG input must be an existing file, the sizes are integers from 1 to 4096, and each call has a 60-second timeout. The scripts make no network calls and install nothing.
+**External programs:** the only child processes these scripts ever start are an SVG rasterizer (rsvg-convert, resvg, inkscape, or ImageMagick) and the optional svgo optimizer, and only when found on PATH. The program name comes from a fixed allow-list in `scripts/lf_common.py`, arguments are passed as a list (no shell), the SVG input must be an existing file whose name ends in .svg, the sizes are integers from 1 to 4096, and each call has a 60-second timeout (180 seconds for inkscape, whose first start can be slow). On Windows, batch launchers (.bat/.cmd, such as the npm shim for svgo) are refused because Windows would run them through cmd.exe, and `convert` is skipped because there it is a system disk utility; svgo then falls back to the built-in minifier. The scripts make no network calls and install nothing.
 
 ## Assets
 

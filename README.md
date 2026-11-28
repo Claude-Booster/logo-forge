@@ -48,7 +48,7 @@ brew install librsvg              # macOS        → rsvg-convert
 winget install Inkscape.Inkscape  # Windows      → inkscape
 ```
 
-When a rasterizer (or the optional `svgo` optimizer) is present, the scripts launch it as a child process: the program name comes from a fixed allow-list (`rsvg-convert`, `resvg`, `inkscape`, `magick`/`convert`, `svgo`), arguments are passed as a list (no shell), file arguments are absolute `.svg`/`.png` paths, the size is an integer from 1 to 4096, and each call has a 60-second timeout.
+When a rasterizer (or the optional `svgo` optimizer) is present, the scripts launch it as a child process: the program name comes from a fixed allow-list (`rsvg-convert`, `resvg`, `inkscape`, `magick`/`convert`, `svgo`), arguments are passed as a list (no shell), file arguments are absolute `.svg`/`.png` paths (the source file given to `lf_export.py` must end in `.svg`), the size is an integer from 1 to 4096, and each call has a 60-second timeout (180 seconds for Inkscape, whose first start can be slow). On Windows, batch launchers (`.bat`/`.cmd`, e.g. the npm shim for svgo) are refused because Windows would run them through cmd.exe (svgo then falls back to the built-in minifier), and `convert` is never used because there it is a system disk utility.
 
 ---
 

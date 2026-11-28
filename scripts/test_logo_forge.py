@@ -1,5 +1,6 @@
 """Tests for the logo-forge scripts. Run: python -I -m unittest discover -s scripts"""
 
+import contextlib
 import io
 import json
 import os
@@ -275,11 +276,79 @@ class RunToolTests(TmpDirCase):
         self.assertFalse(lc._checked_path("-evil.svg", True, ".svg").startswith("-"))
 
     def test_rasterizer_argument_lists(self):
-        for name in ("rsvg-convert", "resvg", "inkscape", "magick", "convert"):
+        expected = {
+            "rsvg-convert": (["-w", "32", "-h", "32", "--output", "/o.png", "/a.svg"], "/a.svg", "/o.png"),
+            "resvg": (["--width", "32", "--height", "32", "/a.svg", "/o.png"], "/a.svg", "/o.png"),
+            "inkscape": (["/a.svg", "--export-width=32", "--export-height=32", "--export-filename=/o.png"],
+                         "/a.svg", "--export-filename=/o.png"),
+            "magick": (["-background", "none", "/a.svg", "-resize", "32x32", "/o.png"], "/a.svg", "/o.png"),
+            "convert": (["-background", "none", "/a.svg", "-resize", "32x32", "/o.png"], "/a.svg", "/o.png"),
+        }
+        for name, (want, src, dst) in expected.items():
             args = lc._rasterizer_args(name, "/a.svg", 32, "/o.png")
-            self.assertTrue(all(isinstance(a, str) for a in args), name)
-            self.assertIn("/a.svg", " ".join(args))
-            self.assertIn("32", " ".join(args))
+            self.assertEqual(args, want, name)
+            self.assertIn(src, args)
+            self.assertIn(dst, args)
+
+    def env(self, windows, which):
+        """Patch the platform flag and PATH lookup; `which` is a name->path dict or a path string."""
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(mock.patch.object(lc, "_is_windows", return_value=windows))
+        lookup = which.get if isinstance(which, dict) else (lambda name: which)
+        stack.enter_context(mock.patch.object(lc.shutil, "which", side_effect=lookup))
+        return stack
+
+    def test_batch_launchers_refused_on_windows(self):
+        for exe in ("C:/x/svgo.CMD", "C:/x/svgo.bat", "C:/x/svgo.Cmd"):
+            with self.env(True, exe), mock.patch.object(subprocess, "run") as run:
+                with self.assertRaises(lc.ToolError):
+                    lc.run_tool("svgo", ["-i", "C:/work/a&calc&.svg"])
+                run.assert_not_called()
+
+    def test_exe_and_non_windows_batch_names_allowed(self):
+        with self.env(True, "C:/x/svgo.exe"), mock.patch.object(subprocess, "run") as run:
+            lc.run_tool("svgo", [])
+            run.assert_called_once()
+        with self.env(False, "/x/svgo.cmd"), mock.patch.object(subprocess, "run") as run:
+            lc.run_tool("svgo", [])
+            run.assert_called_once()
+
+    def test_convert_skipped_on_windows_only(self):
+        with self.env(True, {"convert": "C:/Windows/System32/convert.exe"}):
+            self.assertEqual(lc.find_rasterizer(), (None, None))
+            with mock.patch.object(subprocess, "run") as run:
+                with self.assertRaises(lc.ToolError):
+                    lc.run_tool("convert", [])
+                run.assert_not_called()
+        with self.env(False, {"convert": "/usr/bin/convert"}):
+            self.assertEqual(lc.find_rasterizer()[0], "convert")
+
+    def test_timeouts_per_tool(self):
+        self.assertEqual(lc.TOOL_TIMEOUT_SECONDS, 60)
+        self.assertEqual(lc.INKSCAPE_TIMEOUT_SECONDS, 180)
+        for name, want in (("inkscape", 180), ("resvg", 60), ("svgo", 60)):
+            with self.env(False, "/x/" + name), mock.patch.object(subprocess, "run") as run:
+                lc.run_tool(name, [])
+                self.assertEqual(run.call_args.kwargs["timeout"], want)
+
+    def test_timeout_message_uses_actual_limit(self):
+        expired = subprocess.TimeoutExpired("x", 1)
+        self.env(False, "/x/inkscape")
+        with mock.patch.object(subprocess, "run", side_effect=expired), self.assertRaises(lc.ToolError) as cm:
+            lc.run_tool("inkscape", [])
+        self.assertIn("180s", str(cm.exception))
+
+    def test_optimize_with_svgo_validates_paths(self):
+        out = os.path.join(self.tmp, "o.svg")
+        with mock.patch.object(lc, "run_tool") as run:
+            lc.optimize_with_svgo(self.svg, out)
+            self.assertEqual(run.call_args.args, ("svgo", ["-i", os.path.abspath(self.svg), "-o", os.path.abspath(out)]))
+            for src, dst in ((os.path.join(self.tmp, "none.svg"), out), (self.write("a.txt", "x"), out),
+                             (self.svg, os.path.join(self.tmp, "o.png")), (self.svg, 5)):
+                with self.assertRaises(lc.ToolError):
+                    lc.optimize_with_svgo(src, dst)
+            self.assertEqual(run.call_count, 1)
 
     def test_find_rasterizer_preference_and_invoke(self):
         def which(name):
@@ -307,6 +376,14 @@ class ExportTests(TmpDirCase):
         with mock.patch.object(sys, "argv", ["lf_export.py", *args]), redirect_stdout(buf):
             lf_export.main()
         return json.loads(buf.getvalue())
+
+    def test_non_svg_source_rejected(self):
+        src = self.write("m.png", "x")
+        outdir = os.path.join(self.tmp, "out")
+        with mock.patch.object(sys, "argv", ["lf_export.py", src, "--outdir", outdir]),                 self.assertRaises(SystemExit) as cm:
+            lf_export.main()
+        self.assertIn(".svg", str(cm.exception.code))
+        self.assertFalse(os.path.exists(outdir))
 
     def test_naive_minify(self):
         out = lf_export.naive_minify_svg("<!-- c --><svg>\n  <g/>\n</svg>\n")
