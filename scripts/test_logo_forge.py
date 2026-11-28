@@ -324,6 +324,15 @@ class RunToolTests(TmpDirCase):
         with self.env(False, {"convert": "/usr/bin/convert"}):
             self.assertEqual(lc.find_rasterizer()[0], "convert")
 
+    def test_find_rasterizer_skips_batch_launchers_on_windows(self):
+        paths = {"rsvg-convert": "C:/x/rsvg-convert.CMD", "resvg": "C:/x/resvg.bat", "inkscape": "C:/x/inkscape.exe"}
+        with self.env(True, paths):
+            self.assertEqual(lc.find_rasterizer()[0], "inkscape")
+        with self.env(True, {"rsvg-convert": "C:/x/rsvg-convert.cmd"}):
+            self.assertEqual(lc.find_rasterizer(), (None, None))
+        with self.env(False, {"rsvg-convert": "/x/rsvg-convert.cmd"}):
+            self.assertEqual(lc.find_rasterizer()[0], "rsvg-convert")
+
     def test_timeouts_per_tool(self):
         self.assertEqual(lc.TOOL_TIMEOUT_SECONDS, 60)
         self.assertEqual(lc.INKSCAPE_TIMEOUT_SECONDS, 180)
@@ -380,7 +389,8 @@ class ExportTests(TmpDirCase):
     def test_non_svg_source_rejected(self):
         src = self.write("m.png", "x")
         outdir = os.path.join(self.tmp, "out")
-        with mock.patch.object(sys, "argv", ["lf_export.py", src, "--outdir", outdir]),                 self.assertRaises(SystemExit) as cm:
+        argv = ["lf_export.py", src, "--outdir", outdir]
+        with mock.patch.object(sys, "argv", argv), self.assertRaises(SystemExit) as cm:
             lf_export.main()
         self.assertIn(".svg", str(cm.exception.code))
         self.assertFalse(os.path.exists(outdir))

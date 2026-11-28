@@ -234,6 +234,10 @@ def _which(tool_name):
     return shutil.which(tool_name)
 
 
+def _is_batch_launcher(exe):
+    return _is_windows() and exe.lower().endswith((".bat", ".cmd"))
+
+
 def run_tool(tool_name, args):
     """Run one allow-listed tool with an argument list (never through a
     shell), the resolved executable path, no stdin, and a timeout (60 s;
@@ -245,7 +249,7 @@ def run_tool(tool_name, args):
     exe = _which(tool_name)
     if exe is None:
         raise ToolError(f"{tool_name} not found on PATH")
-    if _is_windows() and exe.lower().endswith((".bat", ".cmd")):
+    if _is_batch_launcher(exe):
         raise ToolError(f"{tool_name} resolves to a batch launcher ({os.path.basename(exe)}), "
                         "which Windows runs through cmd.exe; refusing to launch it")
     timeout = INKSCAPE_TIMEOUT_SECONDS if tool_name == "inkscape" else TOOL_TIMEOUT_SECONDS
@@ -281,11 +285,12 @@ def _rasterizer_args(tool_name, svg, size, out):
 def find_rasterizer():
     """Return (tool_name, invoke_fn) for the first rasterizer found on PATH,
     or (None, None) if nothing is available. invoke_fn(svg_path, size, out_png_path)
-    raises ToolError on failure. Preference order: rsvg-convert, resvg,
+    raises ToolError on failure. Windows .bat/.cmd launchers are skipped. Preference order: rsvg-convert, resvg,
     inkscape, then ImageMagick (quality depends on its SVG delegate —
     librsvg is good, the built-in renderer is weaker on gradients/text)."""
     for name in ("rsvg-convert", "resvg", "inkscape", "magick", "convert"):
-        if _which(name):
+        exe = _which(name)
+        if exe and not _is_batch_launcher(exe):  # batch launchers are refused by run_tool
             def invoke(svg_path, size, out_path, _name=name):
                 run_tool(_name, _rasterizer_args(
                     _name,
