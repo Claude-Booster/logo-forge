@@ -14,7 +14,7 @@ Generates a full premium logo set for a project/brand as procedural SVG — neve
 ## Workflow
 
 ### Step 0 — Load the spec
-Read `assets/BRAND.spec.template.md`. Copy it into the project as its brand spec file (named BRAND.spec.md by convention; it is created in the project, not shipped with this skill) and fill it in from the brief (see Step 1). This file is the single source of truth the gates check against — same role `DESIGN.md` plays for UI-theme gates. Every subsequent step reads from this file, not from freeform memory of the conversation.
+Read `assets/BRAND.spec.template.md`. Copy it into the project as its brand spec file (named BRAND.spec.md by convention; it is created in the project, not shipped with this skill) and fill it in from the brief (see Step 1). This file is the single source of truth the gates check against — same role a design-spec file plays for UI-theme gates. Every subsequent step reads from this file, not from freeform memory of the conversation.
 
 ### Step 1 — Brief intake (keep it short)
 Don't run a long interview. Get only what changes the output:
@@ -64,7 +64,7 @@ Once a direction is chosen, read `references/deliverable-spec.md` and produce th
 ```bash
 python3 scripts/lf_export.py <primary>.svg --outdir <project>/brand/export
 ```
-This produces the PNG size matrix, `favicon.ico`, and app-icon size sets. It will tell you plainly which steps it had to skip because a rasterizer (rsvg-convert, inkscape or resvg) wasn't found on the system — surface that to the user rather than silently producing a partial set.
+This produces the PNG size matrix, a multi-size favicon (ICO) file, and app-icon size sets. It will tell you plainly which steps it had to skip because a rasterizer (rsvg-convert, inkscape or resvg) wasn't found on the system — surface that to the user rather than silently producing a partial set.
 
 ### Step 8 — Animation (only if requested in the brief)
 Read `references/animation-guide.md` and pick the tier:
