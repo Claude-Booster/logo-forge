@@ -184,51 +184,97 @@ def extract_flat_colors(text):
 # they say so plainly rather than silently degrading).
 # ---------------------------------------------------------------------------
 
+# Fixed allow-list of external programs this module will ever launch. The
+# program name never comes from user input; only the file arguments do.
+ALLOWED_TOOLS = frozenset({"rsvg-convert", "resvg", "inkscape", "magick", "convert", "svgo"})
+TOOL_TIMEOUT_SECONDS = 60
+MAX_RASTER_SIZE = 4096
+
+
+class ToolError(Exception):
+    """An allow-listed external tool failed, timed out, or was refused.
+    `stderr` holds the tool's error output as bytes (may be empty)."""
+
+    def __init__(self, message, stderr=b""):
+        super().__init__(message)
+        self.stderr = stderr
+
+
+def _checked_path(path, must_exist, suffix):
+    """Return an absolute path string safe to pass as a tool argument.
+    Absolute paths can never be parsed as an option flag (no leading '-')."""
+    if not isinstance(path, (str, os.PathLike)):
+        raise ToolError(f"path must be a string, got {type(path).__name__}")
+    p = os.path.abspath(os.fspath(path))
+    if "\x00" in p:
+        raise ToolError("path contains a NUL byte")
+    if not p.lower().endswith(suffix):
+        raise ToolError(f"expected a {suffix} path, got {os.path.basename(p)!r}")
+    if must_exist and not os.path.isfile(p):
+        raise ToolError(f"input file not found: {p}")
+    return p
+
+
+def _checked_size(size):
+    if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= MAX_RASTER_SIZE:
+        raise ToolError(f"size must be an integer between 1 and {MAX_RASTER_SIZE}, got {size!r}")
+    return size
+
+
+def run_tool(tool_name, args):
+    """Run one allow-listed tool with an argument list (never through a
+    shell), the resolved executable path, no stdin, and a timeout.
+    Raises ToolError on refusal, failure, or timeout."""
+    if tool_name not in ALLOWED_TOOLS:
+        raise ToolError(f"{tool_name!r} is not an allowed tool")
+    exe = shutil.which(tool_name)
+    if exe is None:
+        raise ToolError(f"{tool_name} not found on PATH")
+    try:
+        subprocess.run(
+            [exe, *args], check=True, capture_output=True, shell=False,
+            stdin=subprocess.DEVNULL, timeout=TOOL_TIMEOUT_SECONDS,
+        )
+    except subprocess.CalledProcessError as e:
+        raise ToolError(f"{tool_name} exited with status {e.returncode}", e.stderr or b"") from e
+    except subprocess.TimeoutExpired as e:
+        raise ToolError(f"{tool_name} timed out after {TOOL_TIMEOUT_SECONDS}s") from e
+    except OSError as e:
+        raise ToolError(f"{tool_name} could not be started: {e}") from e
+
+
+def optimize_with_svgo(src_path, out_path):
+    """Optimise an SVG with svgo. Raises ToolError if unavailable or failing."""
+    run_tool("svgo", ["-i", _checked_path(src_path, True, ".svg"), "-o", _checked_path(out_path, False, ".svg")])
+
+
+def _rasterizer_args(tool_name, svg, size, out):
+    if tool_name == "rsvg-convert":
+        return ["-w", str(size), "-h", str(size), "--output", out, svg]
+    if tool_name == "resvg":
+        return ["--width", str(size), "--height", str(size), svg, out]
+    if tool_name == "inkscape":
+        return [svg, f"--export-width={size}", f"--export-height={size}", f"--export-filename={out}"]
+    # ImageMagick (magick / convert)
+    return ["-background", "none", svg, "-resize", f"{size}x{size}", out]
+
+
 def find_rasterizer():
     """Return (tool_name, invoke_fn) for the first rasterizer found on PATH,
     or (None, None) if nothing is available. invoke_fn(svg_path, size, out_png_path)
-    raises subprocess.CalledProcessError on failure."""
-    if shutil.which("rsvg-convert"):
-        def invoke(svg_path, size, out_path):
-            subprocess.run(
-                ["rsvg-convert", "-w", str(size), "-h", str(size), "--output", out_path, svg_path],
-                check=True, capture_output=True,
-            )
-        return "rsvg-convert", invoke
-
-    if shutil.which("resvg"):
-        def invoke(svg_path, size, out_path):
-            subprocess.run(
-                ["resvg", "--width", str(size), "--height", str(size), svg_path, out_path],
-                check=True, capture_output=True,
-            )
-        return "resvg", invoke
-
-    if shutil.which("inkscape"):
-        def invoke(svg_path, size, out_path):
-            subprocess.run(
-                [
-                    "inkscape", svg_path,
-                    f"--export-width={size}", f"--export-height={size}",
-                    f"--export-filename={out_path}",
-                ],
-                check=True, capture_output=True,
-            )
-        return "inkscape", invoke
-
-    # Lower-priority fallback: ImageMagick, if present. Quality depends on
-    # which SVG delegate it's built against (librsvg gives good results;
-    # ImageMagick's own built-in MSVG renderer is weaker on gradients/text) —
-    # prefer a purpose-built tool above when available.
-    magick_bin = shutil.which("magick") or shutil.which("convert")
-    if magick_bin:
-        def invoke(svg_path, size, out_path):
-            subprocess.run(
-                [magick_bin, "-background", "none", svg_path, "-resize", f"{size}x{size}", out_path],
-                check=True, capture_output=True,
-            )
-        return os.path.basename(magick_bin), invoke
-
+    raises ToolError on failure. Preference order: rsvg-convert, resvg,
+    inkscape, then ImageMagick (quality depends on its SVG delegate —
+    librsvg is good, the built-in renderer is weaker on gradients/text)."""
+    for name in ("rsvg-convert", "resvg", "inkscape", "magick", "convert"):
+        if shutil.which(name):
+            def invoke(svg_path, size, out_path, _name=name):
+                run_tool(_name, _rasterizer_args(
+                    _name,
+                    _checked_path(svg_path, True, ".svg"),
+                    _checked_size(size),
+                    _checked_path(out_path, False, ".png"),
+                ))
+            return name, invoke
     return None, None
 
 

@@ -40,13 +40,15 @@ These are **external tools you provide — nothing is bundled with the skill:**
 | **Python 3** — standard library only, no `pip install` | Running the three quality-gate scripts | The deterministic gates (the anti-slop core) can't run — marks could still be hand-authored, but nothing is mechanically verified |
 | **SVG rasterizer** — one of `rsvg-convert`, `resvg`, or Inkscape | `lf_color.py`'s legibility-at-size check and `lf_export.py`'s PNG / ICO / app-icon export | You still get every SVG variant **and** the slop + color hygiene gates — only the rasterized exports are skipped, and each script announces the skip rather than failing silently |
 
-The rasterizer is **optional** — install one only if you want raster (PNG/ICO/app-icon) exports:
+The rasterizer is **optional** — install one yourself, with your platform's package manager, only if you want raster (PNG/ICO/app-icon) exports. This skill never installs anything. Examples:
 
 ```bash
-sudo apt install librsvg2-bin     # Debian/Ubuntu → rsvg-convert
+apt install librsvg2-bin          # Debian/Ubuntu → rsvg-convert (needs administrator rights)
 brew install librsvg              # macOS        → rsvg-convert
 winget install Inkscape.Inkscape  # Windows      → inkscape
 ```
+
+When a rasterizer (or the optional `svgo` optimizer) is present, the scripts launch it as a child process: the program name comes from a fixed allow-list (`rsvg-convert`, `resvg`, `inkscape`, `magick`/`convert`, `svgo`), arguments are passed as a list (no shell), file arguments are absolute `.svg`/`.png` paths, the size is an integer from 1 to 4096, and each call has a 60-second timeout.
 
 ---
 
