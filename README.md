@@ -26,7 +26,7 @@ The core premise: **scripts hold the line across runs; agent instructions drift.
 Logo Forge is a Claude Code **skill** — Claude Code auto-discovers it, with **no configuration and no build step**. Clone it into your skills directory:
 
 ```bash
-git clone https://github.com/Claude-Booster/logo-forge.git ~/.claude/skills/logo-forge
+git clone https://github.com/ACME/logo-forge.git ~/.claude/skills/logo-forge
 ```
 
 That is the entire install. The next time Claude Code runs, just ask for a logo (see [Trigger Conditions](#trigger-conditions)) and the skill activates — nothing to register, enable, or configure.
