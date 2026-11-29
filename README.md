@@ -300,11 +300,11 @@ pwsh -File .githooks/setup-hooks.ps1 # Windows PowerShell
 This points `core.hooksPath` at `.githooks` and seeds the gitignored `.githooks/.blocked` pattern file. The hooks guard commits against leaking personal identifiers and secrets — unrelated to using the skill. Two things to know:
 
 - `master` is **PR-only** (branch-protected; the `verify` check must pass), so land changes via pull request.
+- Commits require [`gitleaks`](https://github.com/gitleaks/gitleaks) on PATH — the hooks are **fail-closed**, so a missing scanner blocks the commit rather than skipping the scan.
 
 ## License
 
 Released under the MIT License. See the [LICENSE](LICENSE) file.
-- Commits require [`gitleaks`](https://github.com/gitleaks/gitleaks) on PATH — the hooks are **fail-closed**, so a missing scanner blocks the commit rather than skipping the scan.
 
 ---
 
