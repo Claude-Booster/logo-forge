@@ -17,7 +17,7 @@ fingerprints:
   rule_id: PE3
   file: .githooks/pre-commit
   reason: 'Comment text only: explains that the secret scanner catches dotenv-style secrets; no credential file is read'
-- hash: sha256:57f0e90a9ca1c1415189a5a1e46caecbd2eb43dd338e74e2afffdedbd43c3ad7
+- hash: sha256:2480ac2a5b6ba38fe7930fdc2971fbd432035fa4b83a80e237b2b8ec6873ed26
   rule_id: SC9
   file: .githooks/commit-msg
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
@@ -25,19 +25,19 @@ fingerprints:
   rule_id: SC9
   file: .githooks/pre-commit
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:f8b2bc0601e50c984702d7186a443713cd64967f1a979f91a2eb87b7bc77d941
+- hash: sha256:8c953750f05dc412b5f7ecb62db4cc4956aba8358a7bb6728f4b30e2af86efc6
   rule_id: SC9
   file: .githooks/pre-push
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:e88c5152f007f836e6ac19d80f88e1fd922192b043a70c391e6d37a054a20c19
+- hash: sha256:2e146ce49977c601fc07d4b3b60ced4026a1d89f26f1dedb164815195ae8e410
   rule_id: SC9
   file: .githooks/setup-hooks.ps1
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:8fc02dbbf97538d4545314ce50cfbe3f4ed085ce2ee2f323d1345c3ec196a5c9
+- hash: sha256:30ea3c21809775a737ba614534ee3a7511cdf5d4ee36b303505fe2bcae8e857c
   rule_id: SC9
   file: .githooks/setup-hooks.sh
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:282aa67f2a0863eed67c27530e69b8a436950fe29450d8336837e846495b19cb
+- hash: sha256:8701191a01b1edb34f151362152b05228bb6d2b186df56520767e17993ded5a9
   rule_id: SC9
   file: .githooks/tag
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
