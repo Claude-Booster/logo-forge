@@ -3,6 +3,7 @@ name: logo-forge
 description: Generates premium, professional-looking logo sets — primary combination mark, icon-only mark, wordmark, monogram, lockups, and full-color/mono/reversed variants — as clean procedural SVG, ranging from static minimalist marks to animated motion marks (stroke-draw, morph, kinetic type). Enforces deterministic anti-slop gates (color-count caps, grid/stroke conformance, flat-black-and-white silhouette test, cliché-shape detection for gradient blobs/swooshes/generic swirls) before anything ships, plus a taste system with banned motifs and style dials. Use this whenever the user asks for a logo, brand mark, icon, favicon set, app-icon set, wordmark, monogram, or an animated/motion logo — even indirectly ("give this project a visual identity", "make an icon for X", "brand this app", "I need a logo for my startup", "design a mark for Y").
 allowed-tools: Read, Write, Edit, Glob, Grep, Agent, Bash(python3 scripts/lf_slop.py:*), Bash(python scripts/lf_slop.py:*), Bash(python3 scripts/lf_color.py:*), Bash(python scripts/lf_color.py:*), Bash(python3 scripts/lf_export.py:*), Bash(python scripts/lf_export.py:*)
 disallowed-tools: WebFetch, WebSearch
+license: MIT
 ---
 
 # Logo Forge
