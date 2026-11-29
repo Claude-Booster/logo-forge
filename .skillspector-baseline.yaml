@@ -13,7 +13,7 @@ fingerprints:
   rule_id: AST4
   file: scripts/test_logo_forge.py
   reason: 'Test harness runs the gate scripts as child processes to check their exit codes; not shipped behaviour'
-- hash: sha256:2b6d11ab058a2fb9309b1a4b6504dda555660938c7a7248db62841f7cc9f30c9
+- hash: sha256:5530d524f2d56065b0db14fb63a59cf6d6e7235427a743853fcbddfb50945e0d
   rule_id: PE3
   file: .githooks/pre-commit
   reason: 'Comment text only: explains that the secret scanner catches dotenv-style secrets; no credential file is read'
@@ -21,7 +21,7 @@ fingerprints:
   rule_id: SC9
   file: .githooks/commit-msg
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:1d8ef57dbac877ceeee3ccedca1e1e2772a4cef72f91fbd5e18d73edc3afb5b5
+- hash: sha256:0bcd6f40eaaee437c3a626003ac2d4aa95601923c6b3a672e2cf3a364bf36571
   rule_id: SC9
   file: .githooks/pre-commit
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
@@ -41,15 +41,15 @@ fingerprints:
   rule_id: SC9
   file: .githooks/tag
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:85754f4336d0e331d7cc61beea50a0fb2938bbe448399421fa404fe5966947b3
+- hash: sha256:cb15ab24466f3ad6c84b1044e2c1479ff23d6cb4fb959b8bf1662fa64e567a49
   rule_id: SC9
   file: .githooks/test-hooks.sh
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:3451ffcc7bd0c7245704c2059b6e6c52a57707a9c044dbafcd80ae454b8d1fee
+- hash: sha256:6be03fd0b2e3125d78cd05e4aeeafd012bf8be5ce189a3df2ae0670a3edcb301
   rule_id: TM2
   file: .githooks/test-hooks.sh
   reason: 'Test-harness helper that deletes its own temporary fixture inside a throwaway repo; not chained tool abuse'
-- hash: sha256:74183d9bb3289b5f0d9096bf5498e2174c4055fe89f0f8cba5fa258a01e8409a
+- hash: sha256:fa38a3195d918af2cafb7e6514d97f6ef9e2e2b42f5198f458a67960cf79a657
   rule_id: TM1
   file: .github/workflows/verify.yml
   reason: 'Comment text only: explains why CI re-runs the scan (a local hook bypass cannot skip it); the workflow does not bypass anything'
