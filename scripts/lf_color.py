@@ -16,7 +16,6 @@ Usage:
 import argparse
 import json
 import os
-import subprocess
 import sys
 import tempfile
 
@@ -69,8 +68,8 @@ def legibility_check(svg_path, size=16):
         out_png = os.path.join(tmp, f"raster_{size}.png")
         try:
             invoke(svg_path, size, out_png)
-        except subprocess.CalledProcessError as e:
-            return {"ran": False, "reason": f"{tool_name} failed: {e.stderr.decode(errors='replace')[:300]}"}
+        except lc.ToolError as e:
+            return {"ran": False, "reason": f"{tool_name} failed: {(e.stderr.decode(errors='replace') or str(e))[:300]}"}
 
         try:
             width, height, channels, pixels = lc.decode_png_8bit(out_png)

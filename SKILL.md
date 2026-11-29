@@ -1,18 +1,20 @@
 ---
 name: logo-forge
 description: Generates premium, professional-looking logo sets — primary combination mark, icon-only mark, wordmark, monogram, lockups, and full-color/mono/reversed variants — as clean procedural SVG, ranging from static minimalist marks to animated motion marks (stroke-draw, morph, kinetic type). Enforces deterministic anti-slop gates (color-count caps, grid/stroke conformance, flat-black-and-white silhouette test, cliché-shape detection for gradient blobs/swooshes/generic swirls) before anything ships, plus a taste system with banned motifs and style dials. Use this whenever the user asks for a logo, brand mark, icon, favicon set, app-icon set, wordmark, monogram, or an animated/motion logo — even indirectly ("give this project a visual identity", "make an icon for X", "brand this app", "I need a logo for my startup", "design a mark for Y").
+allowed-tools: Read, Write, Edit, Glob, Grep, Agent, Bash(python3 scripts/lf_slop.py:*), Bash(python scripts/lf_slop.py:*), Bash(python3 scripts/lf_color.py:*), Bash(python scripts/lf_color.py:*), Bash(python3 scripts/lf_export.py:*), Bash(python scripts/lf_export.py:*)
+disallowed-tools: WebFetch, WebSearch
 ---
 
 # Logo Forge
 
 Generates a full premium logo set for a project/brand as procedural SVG — never diffusion/raster image generation — then runs it through deterministic quality gates before anything is presented as final. Output ranges from a single flat minimalist mark to a complete animated identity system.
 
-**Core principle (same as any other deterministic-gate skill in this project): scripts hold the line across runs; agent instructions drift.** Never skip `scripts/lf_slop.py` or `scripts/lf_color.py` because "this one looks fine." A failing gate blocks assembly — it does not get silently logged and ignored. (This is the exact bug class to avoid: a gate that fails but doesn't block the deliverable is worse than no gate at all.)
+**Core principle (same as any other deterministic-gate skill in this project): scripts hold the line across runs; agent instructions drift.** Never skip `scripts/lf_slop.py` or `scripts/lf_color.py` because "this one looks fine." A failing gate blocks assembly — it is never merely noted and then ignored. (This is the exact bug class to avoid: a gate that fails but doesn't block the deliverable is worse than no gate at all.)
 
 ## Workflow
 
 ### Step 0 — Load the spec
-Read `assets/BRAND.spec.template.md`. Copy it to the project as `BRAND.spec.md` and fill it in from the brief (see Step 1). This file is the single source of truth the gates check against — same role `DESIGN.md` plays for UI-theme gates. Every subsequent step reads from this file, not from freeform memory of the conversation.
+Read `assets/BRAND.spec.template.md`. Copy it into the project as its brand spec file (named BRAND.spec.md by convention; it is created in the project, not shipped with this skill) and fill it in from the brief (see Step 1). This file is the single source of truth the gates check against — same role a design-spec file plays for UI-theme gates. Every subsequent step reads from this file, not from freeform memory of the conversation.
 
 ### Step 1 — Brief intake (keep it short)
 Don't run a long interview. Get only what changes the output:
@@ -23,25 +25,25 @@ Don't run a long interview. Get only what changes the output:
 
 If the brief is genuinely ambiguous on the anchor/metaphor (the single input most likely to send this in a completely different direction), ask one question. Everything else, assume a sensible default and proceed.
 
-Write the answers into `BRAND.spec.md`.
+Write the answers into the project's brand spec file.
 
 ### Step 2 — Taste lock
 Read `references/taste-system.md` and `references/anti-patterns.md` in full before generating anything. Select:
 - One canonical design language anchor (not "generic tech").
-- A banned-motif list for this run (start from the default catalog in anti-patterns.md; add any project-specific bans to `BRAND.spec.md`).
+- A banned-motif list for this run (start from the default catalog in anti-patterns.md; add any project-specific bans to the project's brand spec file).
 - A max color count (default 2) and, if the brief gives real brand colors, a locked palette.
 
 ### Step 3 — Parallel fan-out generation
 Generate **5 distinct directions** as separate SVG files, each built on an explicit grid (see `references/design-principles.md` for grid/golden-ratio/negative-space construction techniques — do not freehand paths):
-1. `concrete-metaphor.svg` — a real object from the niche, simplified to its most iconic silhouette.
-2. `monogram.svg` — initials constructed on the chosen grid.
-3. `negative-space.svg` — attempt to hide a secondary, relevant shape in the counterspace (this is the hardest one to land — if it doesn't work cleanly, it's fine for this direction to be weaker than the others; don't force a bad negative-space hack into the final set).
-4. `geometric-abstract.svg` — pure grid-derived abstraction, no literal reference.
-5. `wordmark.svg` — the name in one type family, with intentional letter-spacing/kerning adjustments; no default/unmodified webfont at 100% out of the box.
+1. **concrete-metaphor** (SVG) — a real object from the niche, simplified to its most iconic silhouette.
+2. **monogram** (SVG) — initials constructed on the chosen grid.
+3. **negative-space** (SVG) — attempt to hide a secondary, relevant shape in the counterspace (this is the hardest one to land — if it doesn't work cleanly, it's fine for this direction to be weaker than the others; don't force a bad negative-space hack into the final set).
+4. **geometric-abstract** (SVG) — pure grid-derived abstraction, no literal reference.
+5. **wordmark** (SVG; keep "wordmark" in the file name so the gate treats it as text-based) — the name in one type family, with intentional letter-spacing/kerning adjustments; no default/unmodified webfont at 100% out of the box.
 
 Each file: single flat fill or the locked 2-color palette, `viewBox` set, no gradients unless the taste system explicitly allows one, self-contained (no external font/image/script references).
 
-If subagents are available, fan these out in parallel and have each subagent read `references/design-principles.md` + `BRAND.spec.md` first. If not, generate them sequentially in the same session.
+If subagents are available, fan these out in parallel and have each subagent read `references/design-principles.md` and the project's brand spec file first. If not, generate them sequentially in the same session.
 
 ### Step 4 — Deterministic gate (blocking)
 Run against every candidate file:
@@ -62,12 +64,12 @@ Once a direction is chosen, read `references/deliverable-spec.md` and produce th
 ```bash
 python3 scripts/lf_export.py <primary>.svg --outdir <project>/brand/export
 ```
-This produces the PNG size matrix, `favicon.ico`, and app-icon size sets. It will tell you plainly which steps it had to skip because a rasterizer (`rsvg-convert`/`inkscape`/`resvg`) wasn't found on the system — surface that to the user rather than silently producing a partial set.
+This produces the PNG size matrix, a multi-size favicon (ICO) file, and app-icon size sets. It will tell you plainly which steps it had to skip because a rasterizer (rsvg-convert, inkscape or resvg) wasn't found on the system — surface that to the user rather than silently producing a partial set.
 
 ### Step 8 — Animation (only if requested in the brief)
 Read `references/animation-guide.md` and pick the tier:
 - **Default: SMIL/CSS stroke-draw.** Self-contained, no runtime, agent-authorable directly in the SVG. Use for a reveal/intro of the chosen mark.
-- **GSAP/anime.js**, if richer sequencing or a morph between two of the generated candidates is wanted. Morphs only work well between shapes with matching node structure — see the guide before promising a morph between arbitrary candidates.
+- **GSAP or anime (JavaScript animation libraries)**, if richer sequencing or a morph between two of the generated candidates is wanted. Morphs only work well between shapes with matching node structure — see the guide before promising a morph between arbitrary candidates.
 - **Lottie JSON**, only if the person specifically needs cross-platform (iOS/Android native) playback. Note this can't be hand-authored as easily as the other two — generate it programmatically per the guide, don't fake it.
 Keep motion restrained: one memorable gesture, resolves in under ~2s, and always ship a static fallback frame alongside it.
 
@@ -88,6 +90,8 @@ Present the full folder (SVGs, exported PNG/ICO/app-icon sets, animated file if 
 - `scripts/lf_color.py` — palette/color-count conformance + optional legibility-at-size check (uses `rsvg-convert`/`resvg`/Inkscape if present on PATH; degrades gracefully with an explicit warning if none are found — never silently skips).
 - `scripts/lf_export.py` — multi-format export orchestration (PNG size matrix, hand-built `.ico` via pure-Python packing, app-icon size sets). Requires one external rasterizer on PATH for the raster step; the `.ico` packing itself has no dependency.
 
+**External programs:** the only child processes these scripts ever start are an SVG rasterizer (rsvg-convert, resvg, inkscape, or ImageMagick) and the optional svgo optimizer, and only when found on PATH. The program name comes from a fixed allow-list in `scripts/lf_common.py`, arguments are passed as a list (no shell), the SVG input must be an existing file whose name ends in .svg, the sizes are integers from 1 to 4096, and each call has a 60-second timeout (180 seconds for inkscape, whose first start can be slow). On Windows, batch launchers (.bat/.cmd, such as the npm shim for svgo) are refused because Windows would run them through cmd.exe, and `convert` is skipped because there it is a system disk utility; svgo then falls back to the built-in minifier. The scripts make no network calls and install nothing.
+
 ## Assets
 
-- `assets/BRAND.spec.template.md` — the spec file template. Copy it into the project as `BRAND.spec.md` at Step 0 and fill it in; every gate reads this file, not the conversation.
+- `assets/BRAND.spec.template.md` — the spec file template. Copy it into the project as its brand spec file at Step 0 and fill it in; every gate reads this file, not the conversation.

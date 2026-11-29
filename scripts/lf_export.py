@@ -25,7 +25,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 
 import lf_common as lc
@@ -49,9 +48,9 @@ def naive_minify_svg(text):
 def optimize_svg(src_path, out_path):
     if shutil.which("svgo"):
         try:
-            subprocess.run(["svgo", "-i", src_path, "-o", out_path], check=True, capture_output=True)
+            lc.optimize_with_svgo(src_path, out_path)
             return "svgo"
-        except subprocess.CalledProcessError:
+        except lc.ToolError:
             pass  # fall through to the naive pass
     with open(src_path, "r", encoding="utf-8") as f:
         text = f.read()
@@ -65,6 +64,9 @@ def main():
     parser.add_argument("svg", help="path to the source SVG (the chosen, finalized mark)")
     parser.add_argument("--outdir", default="brand/export", help="output directory (default: brand/export)")
     args = parser.parse_args()
+
+    if not args.svg.lower().endswith(".svg"):
+        sys.exit(f"error: the source file must have a .svg extension, got {os.path.basename(args.svg)!r}")
 
     os.makedirs(args.outdir, exist_ok=True)
     summary = {"outdir": args.outdir, "steps": []}
@@ -97,8 +99,8 @@ def main():
             try:
                 invoke(args.svg, size, out_png)
                 rasterized[size] = out_png
-            except subprocess.CalledProcessError as e:
-                failed_sizes.append({"size": size, "error": e.stderr.decode(errors="replace")[:200]})
+            except lc.ToolError as e:
+                failed_sizes.append({"size": size, "error": (e.stderr.decode(errors="replace") or str(e))[:200]})
         summary["steps"].append({
             "step": "rasterize", "ran": True, "tool": tool_name,
             "sizes_generated": sorted(rasterized.keys()), "sizes_failed": failed_sizes,
