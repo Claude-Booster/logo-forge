@@ -1,55 +1,55 @@
-# SkillSpector baseline for logo-forge (accepted, by-design findings; see reasons).
+# SkillSpector baseline for logo-forge: accepted findings in files OUTSIDE the submitted skill set
+# (commit-guard hooks, CI workflows and the test suite; see reasons). It never covers a submitted file:
+# SKILL.md, README.md, LICENSE, assets/, docs/, references/ and scripts/lf_{color,common,export,slop}.py.
+# Generated with SkillSpector 2.13.8 from a clean LF copy (`skillspector baseline <copy> --no-llm -o -`);
+# the scanner applies it only when scanner_version matches the running version, so regenerate on upgrade.
 # Evidence-bound: re-generate/re-review after changing the flagged code.
 # Use: skillspector scan . --baseline .skillspector-baseline.yaml
 version: 2
-scanner_version: 2.13.7
+scanner_version: 2.13.8
 rules: []
 fingerprints:
-- hash: sha256:8f9eaad0cc89862222ab79c37245c4dec0c15d237c81ae177e958774f119e9ab
-  rule_id: AST4
-  file: scripts/lf_common.py
-  reason: 'Single launcher for the optional external SVG rasterizer and svgo: program name from a fixed allow-list, argument list without a shell, batch launchers refused on Windows, absolute validated .svg/.png paths, bounded integer size, 60 second timeout (180 for inkscape), no stdin; documented in SKILL.md and README'
-- hash: sha256:edd2bf24a767e5add712ff32e1831d4e1acda944ef32a1e6d04b5f89b01ddeb3
+- hash: sha256:c25dc158964359d5c781018be113922a4cdeab1b5f12f537b509598ee935cd88
   rule_id: AST4
   file: scripts/test_logo_forge.py
   reason: 'Test harness runs the gate scripts as child processes to check their exit codes; not shipped behaviour'
-- hash: sha256:5530d524f2d56065b0db14fb63a59cf6d6e7235427a743853fcbddfb50945e0d
+- hash: sha256:581ee91620e0c17516257517d9d13d035a9dbdf844217bda8e65a570b11f53e0
   rule_id: PE3
   file: .githooks/pre-commit
   reason: 'Comment text only: explains that the secret scanner catches dotenv-style secrets; no credential file is read'
-- hash: sha256:2480ac2a5b6ba38fe7930fdc2971fbd432035fa4b83a80e237b2b8ec6873ed26
+- hash: sha256:9afa136798af02a911090cf0f41bd8711cb26ab4f4b0e798588e06da9b666a1c
   rule_id: SC9
   file: .githooks/commit-msg
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:0bcd6f40eaaee437c3a626003ac2d4aa95601923c6b3a672e2cf3a364bf36571
+- hash: sha256:031ef7ab61fcc052e311c3beb1972976f9d31a3862e438072dcdc8f992ed816b
   rule_id: SC9
   file: .githooks/pre-commit
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:8c953750f05dc412b5f7ecb62db4cc4956aba8358a7bb6728f4b30e2af86efc6
+- hash: sha256:d8fe6f6026d4e1a0bae631d9586b8893aebad15c1efca816fd7f402c6b6aeef3
   rule_id: SC9
   file: .githooks/pre-push
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:2e146ce49977c601fc07d4b3b60ced4026a1d89f26f1dedb164815195ae8e410
+- hash: sha256:01d347ba41e10289886406f4d269f69de393c27e6695578588defbd5bfcfeac2
   rule_id: SC9
   file: .githooks/setup-hooks.ps1
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:30ea3c21809775a737ba614534ee3a7511cdf5d4ee36b303505fe2bcae8e857c
+- hash: sha256:eb211353c9806f305ea4f69497e3fabce5d4a8739376264787ab455a8d51fba0
   rule_id: SC9
   file: .githooks/setup-hooks.sh
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:8701191a01b1edb34f151362152b05228bb6d2b186df56520767e17993ded5a9
+- hash: sha256:195f5b13c8c361d8398c16e2fd4cc167e030d35d2eecb4773645cbb47e33be48
   rule_id: SC9
   file: .githooks/tag
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:cb15ab24466f3ad6c84b1044e2c1479ff23d6cb4fb959b8bf1662fa64e567a49
+- hash: sha256:8d9c4864ac95af95ea0d435a03af60c0a00e684803b5ce0dbc4523ba2aaea568
   rule_id: SC9
   file: .githooks/test-hooks.sh
   reason: 'Plain-text commit-guard script in the .githooks/ folder (git core.hooksPath convention); readable shell/PowerShell, no network or obfuscation, reviewed'
-- hash: sha256:6be03fd0b2e3125d78cd05e4aeeafd012bf8be5ce189a3df2ae0670a3edcb301
+- hash: sha256:34ffd12bef2ab9f197a5970b3bf0161bf3414b359b7159822c4db7a5834b63d4
   rule_id: TM2
   file: .githooks/test-hooks.sh
   reason: 'Test-harness helper that deletes its own temporary fixture inside a throwaway repo; not chained tool abuse'
-- hash: sha256:fa38a3195d918af2cafb7e6514d97f6ef9e2e2b42f5198f458a67960cf79a657
+- hash: sha256:5f657d48275a080cf1fe4093193fc7f7452b79292cce8c7d12b0442068d72039
   rule_id: TM1
   file: .github/workflows/verify.yml
   reason: 'Comment text only: explains why CI re-runs the scan (a local hook bypass cannot skip it); the workflow does not bypass anything'
