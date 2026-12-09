@@ -1,6 +1,7 @@
 # SkillSpector baseline for logo-forge: accepted findings in files OUTSIDE the submitted skill set
 # (commit-guard hooks, CI workflows and the test suite; see reasons). It never covers a submitted file:
 # SKILL.md, README.md, LICENSE, assets/, docs/, references/ and scripts/lf_{color,common,export,slop}.py.
+# Known finding, not baselined: AST4 (MEDIUM, 0.70) at scripts/lf_common.py:257 (run_tool subprocess call); the rule is name-based and flags any subprocess.run/call/Popen call regardless of shell= or allow-lists; accepted by the owner, no code change.
 # Generated with SkillSpector 2.13.9 from a clean LF copy (`skillspector baseline <copy> --no-llm -o -`);
 # the scanner applies it only when scanner_version matches the running version, so regenerate on upgrade.
 # Evidence-bound: re-generate/re-review after changing the flagged code.
